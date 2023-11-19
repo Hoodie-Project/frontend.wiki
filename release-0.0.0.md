@@ -63,6 +63,48 @@ HTML을 매 요청마다 생성합니다. request할 때마다 호출하기에 �
 저희 프로젝트는 초기 페이지 로드에 필요한 데이터량이 많다고 생각되었습니다. 많은 이벤트 데이터를 한 번에 로드해야 했고, 이벤트 추가, 삭제, 수정은 사용자 상호작용에 따라 변경되니 이 부분은 클라이언트 사이드에서 처리하면 된다고 생각했습니다.
 그런데 사용자의 상호작용에 의해 이벤트가 변경되므로, 항상 최신 데이터를 제공해야 합니다. 그러면 getStaticProps가 아닌 getServerSideProps를 사용해 구현하는 전략이 효과적이라고 생각이 들었습니다.
 
+### Next.js v13 이상은요..
+> 출처: [https://mingeesuh.tistory.com/entry/Next-JS-13-적용해보기-데이터-불러오기-Data-Fetching-편](https://mingeesuh.tistory.com/entry/Next-JS-13-%EC%A0%81%EC%9A%A9%ED%95%B4%EB%B3%B4%EA%B8%B0-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EB%B6%88%EB%9F%AC%EC%98%A4%EA%B8%B0-Data-Fetching-%ED%8E%B8)
+
+기존의 getServerSideProps같은 복잡한 이름 대신 직관적으로 원하는 함수를 정의하고 해당 함수로 Post 데이터를 불러온 걸 확인할 수 있습니다.
+```JavaScript
+// app/posts/page.js
+
+const fetchPosts = async () => {
+  const response = await fetch("https://jsonplaceholder.typicode.com/posts", {
+    cache: "no-store",  // 매번 새로운 요청 시 새롭게 데이터 불러오도록
+  });
+  return response.json();
+};
+
+const Posts = async () => {
+  const data = await fetchPosts();
+  return data.map((item, index) => <div key={item.id}>{item?.title}</div>);
+};
+
+export default Posts;
+```
+
+위의 cache옵션만 변경해 주면 렌더링 방식을 바꿀 수 있다고 합니다.
+`cache:"force-cache"`가 디폴트 값이고 생략이 가능한데, 생략한 상태면 SSG방식으로(getStaticProps) 불러올 수 있다고 합니다.
+
+```JavaScript
+// app/posts/page.js
+
+const fetchPosts = async () => {
+  const response = await fetch("https://jsonplaceholder.typicode.com/posts"); // {cache: "force-cache"} 생략
+  return response.json();
+};
+
+const Posts = async () => {
+  const data = await fetchPosts();
+  return data.map((item, index) => <div key={item.id}>{item?.title}</div>);
+};
+
+export default Posts;
+```
+
+
 추후 최적화 전략으로는 아래 두가지 전략을 생각해 볼 수 있겠습니다.
 1. 캐싱 : 서버 사이드에서 데이터를 가져올 때 캐싱 전략을 적용합니다. 일정 시간 데이터를 캐시하여 서버 부하를 줄이고 응답 속도를 높입니다.
 2. 분할 요청 : 첫 페이지 로딩에 필요한 필수적인 데이터만 먼저 로드하고, 나머지 데이터는 페이지가 완전히 로드된 후 비동기적으로 가져옵니다.
